@@ -34,24 +34,51 @@ async function main() {
             },
           },
         },
+        {
+          type: "function",
+          function: {
+            name: "Write",
+            description: "Write content to a file",
+            parameters: {
+              type: "object",
+              properties: {
+                file_path: { type: "string" },
+                content: { type: "string" },
+              },
+              required: ["file_path", "content"],
+            },
+          },
+        },
       ],
     });
 
     const message = response.choices[0].message;
 
-    // 🔥 Handle ALL tool calls
     if (message.tool_calls && message.tool_calls.length > 0) {
       messages.push(message);
 
       for (const toolCall of message.tool_calls) {
         const args = JSON.parse(toolCall.function.arguments);
-        const content = await Bun.file(args.file_path).text();
 
-        messages.push({
-          role: "tool",
-          tool_call_id: toolCall.id,
-          content,
-        });
+        if (toolCall.function.name === "Read") {
+          const content = await Bun.file(args.file_path).text();
+
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content,
+          });
+        }
+
+        if (toolCall.function.name === "Write") {
+          await Bun.write(args.file_path, args.content);
+
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: "File written successfully",
+          });
+        }
       }
 
       continue;

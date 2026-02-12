@@ -2,21 +2,16 @@ import OpenAI from "openai";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
+
+  if (flag !== "-p" || !prompt) process.exit(1);
+
   const apiKey = process.env.OPENROUTER_API_KEY;
   const baseURL =
     process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
 
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not set");
-  }
-  if (flag !== "-p" || !prompt) {
-    throw new Error("error: -p flag is required");
-  }
+  if (!apiKey) process.exit(1);
 
-  const client = new OpenAI({
-    apiKey: apiKey,
-    baseURL: baseURL,
-  });
+  const client = new OpenAI({ apiKey, baseURL });
 
   const messages: any[] = [{ role: "user", content: prompt }];
 
@@ -42,25 +37,22 @@ async function main() {
       ],
     });
 
-    if (!response.choices || response.choices.length === 0) {
-      throw new Error("no choices in response");
-    }
-
-    let message = response.choices[0].message;
-    // If model calls tool
     const message = response.choices[0].message;
 
+    // 🔥 Handle ALL tool calls
     if (message.tool_calls && message.tool_calls.length > 0) {
-      const toolCall = message.tool_calls[0];
-      const args = JSON.parse(toolCall.function.arguments);
-      const content = await Bun.file(args.file_path).text();
-
       messages.push(message);
-      messages.push({
-        role: "tool",
-        tool_call_id: toolCall.id,
-        content,
-      });
+
+      for (const toolCall of message.tool_calls) {
+        const args = JSON.parse(toolCall.function.arguments);
+        const content = await Bun.file(args.file_path).text();
+
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content,
+        });
+      }
 
       continue;
     }
@@ -70,12 +62,6 @@ async function main() {
       process.exit(0);
     }
   }
-
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  console.error("Logs from your program will appear here!");
-
-  // TODO: Uncomment the lines below to pass the first stage
-  // console.log(response.choices[0].message.content);
 }
 
 main();

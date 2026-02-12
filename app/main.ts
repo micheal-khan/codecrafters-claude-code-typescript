@@ -91,8 +91,8 @@ async function main() {
         }
 
         if (toolCall.function.name === "Bash") {
-          const proc = Bun.spawn(["bash", "-c", args.command], {
-            cwd: process.cwd(), // IMPORTANT
+          const proc = Bun.spawn(["sh", "-c", args.command], {
+            cwd: process.cwd(),
             stdout: "pipe",
             stderr: "pipe",
           });

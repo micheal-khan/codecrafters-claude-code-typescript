@@ -48,17 +48,30 @@ async function main() {
   }
 
   let message = response.choices[0].message;
+  // If model calls tool
   if (message.tool_calls && message.tool_calls.length > 0) {
     const toolCall = message.tool_calls[0];
-    if ("function" in toolCall && toolCall.function.name === "Read") {
-      const args = JSON.parse(toolCall.function.arguments);
-      const filePath = args.file_path;
-      const content = await Bun.file(filePath).text();
-      process.stdout.write(content);
-    }
-  } else {
-    console.log(message.content);
+    const args = JSON.parse(toolCall.function.arguments);
+    const filePath = args.file_path;
+
+    const content = await Bun.file(filePath).text();
+
+    messages.push(message); // assistant tool call
+    messages.push({
+      role: "tool",
+      tool_call_id: toolCall.id,
+      content,
+    });
+
+    continue; // loop again
   }
+
+  // Final answer
+  if (message.content) {
+    console.log(message.content.trim());
+    process.exit(0);
+  }
+}
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");

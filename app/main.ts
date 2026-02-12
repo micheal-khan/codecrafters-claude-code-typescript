@@ -47,6 +47,8 @@ async function main() {
     throw new Error("no choices in response");
   }
 
+  console.log(response.choices[0].message.tool_calls);
+
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");
 
